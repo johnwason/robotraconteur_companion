@@ -44,21 +44,21 @@ jobs:
         apt install sudo tzdata python3 git -y
         ln -fs /usr/share/zoneinfo/Etc/UTC /etc/localtime
         dpkg-reconfigure --frontend noninteractive tzdata
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       if: ${{ matrix.config.container == '' }}
       with:
         path: src
         submodules: recursive
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       if: ${{ matrix.config.container != '' }}
       with:
         path: src
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       if: ${{ matrix.config.container != '' }}
       with:
         path: src/robdef
         repository: robotraconteur/robotraconteur_standard_robdef
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: rr-src
         repository: robotraconteur/robotraconteur
@@ -130,21 +130,21 @@ jobs:
         - container: fedora:rawhide
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       if: ${{ matrix.config.container == '' }}
       with:
         path: src
         submodules: recursive
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       if: ${{ matrix.config.container != '' }}
       with:
         path: src
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       if: ${{ matrix.config.container != '' }}
       with:
         path: src/robdef
         repository: robotraconteur/robotraconteur_standard_robdef
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: rr-src
         repository: robotraconteur/robotraconteur
@@ -183,11 +183,11 @@ jobs:
   build-windows:
     runs-on: windows-2022
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: src
         submodules: recursive
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: vcpkg-robotraconteur
         repository: robotraconteur/vcpkg-robotraconteur
@@ -219,11 +219,11 @@ jobs:
   clang-tidy:
     runs-on: ubuntu-22.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: src
         submodules: recursive
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: rr-src
         repository: robotraconteur/robotraconteur
@@ -262,11 +262,11 @@ jobs:
   cppcheck:
     runs-on: ubuntu-22.04
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: src
         submodules: recursive
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: rr-src
         repository: robotraconteur/robotraconteur
@@ -302,8 +302,8 @@ jobs:
     env:
       SKIP: no-commit-to-branch
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: '3.10'
     - name: apt
@@ -327,11 +327,11 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: src/robotraconteur
         repository: robotraconteur/robotraconteur
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
         path: src/robotraconteur_companion
@@ -351,22 +351,18 @@ jobs:
       fail-fast: false
       matrix:
         config:
-        - ROS_DISTRO: noetic
-          OS_CODE_NAME: focal
         - ROS_DISTRO: humble
           OS_CODE_NAME: jammy
         - ROS_DISTRO: jazzy
           OS_CODE_NAME: noble
-        - ROS_DISTRO: kilted
-          OS_CODE_NAME: noble
         # - ROS_DISTRO: rolling
         #   OS_CODE_NAME: resolute
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: ws/src/robotraconteur_companion
         submodules: recursive
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: upstream_ws/src/robotraconteur
         repository: robotraconteur/robotraconteur
@@ -404,12 +400,10 @@ jobs:
           OS_CODE_NAME: jammy
         - ROS_DISTRO: jazzy
           OS_CODE_NAME: noble
-        - ROS_DISTRO: kilted
-          OS_CODE_NAME: noble
         - ROS_DISTRO: rolling
           OS_CODE_NAME: resolute
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         path: src/robotraconteur_companion
         submodules: recursive
@@ -431,4 +425,59 @@ jobs:
         OS_CODE_NAME: ${{ matrix.config.OS_CODE_NAME }}
         ROS_REPO: main
         PRERELEASE: true
+        # industrial_ci defaults to ros:noetic-ros-core here, and the Noetic snapshot apt repo now returns 403
+        DOCKER_IMAGE: ros:${{ matrix.config.ROS_DISTRO }}-ros-core
         ROSDEP_SKIP_KEYS: python3-setuptools
+
+  build-ros-noetic-robostack:
+    # ROS 1 Noetic through RoboStack. The Noetic apt snapshot repo used by the ros:noetic images returns 403.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        path: workspace/src/robotraconteur_companion
+        submodules: recursive
+    - uses: actions/checkout@v7
+      with:
+        path: workspace/src/robotraconteur
+        repository: robotraconteur/robotraconteur
+    - name: miniconda
+      uses: conda-incubator/setup-miniconda@v4
+      with:
+        miniforge-version: latest
+        channels: conda-forge,robostack-noetic
+        channel-priority: strict
+        activate-environment: robostack-noetic
+        environment-file: workspace/src/robotraconteur_companion/tools/build_files/ros/robostack-noetic-environment.yml
+    - name: print environment
+      run: |
+        conda info
+        conda list
+    - name: bluez headers
+      # conda-forge has no BlueZ package. Copy only the headers (the library is not linked) so that the rest of
+      # /usr/include stays out of the conda build.
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libbluetooth-dev -qq
+        mkdir -p ${{ github.workspace }}/bluez/include
+        cp -r /usr/include/bluetooth ${{ github.workspace }}/bluez/include/
+    - run: ./tools/build_files/generated_src/populate_generated_src.bash
+      working-directory: workspace/src/robotraconteur
+    - run: cp tools/build_files/ros/cmake_config_options.cmake .
+      working-directory: workspace/src/robotraconteur
+    - run: cp tools/build_files/ros/cmake_config_options.cmake .
+      working-directory: workspace/src/robotraconteur_companion
+    - name: catkin_make_isolated
+      run: |
+        echo "ROS_DISTRO=$ROS_DISTRO"
+        catkin_make_isolated --install --use-ninja --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          "-DCMAKE_CXX_FLAGS=-I${{ github.workspace }}/bluez/include" "-DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python"
+      working-directory: workspace
+    - name: test
+      run: |
+        source install_isolated/setup.bash
+        ctest --test-dir build_isolated/robotraconteur_companion/install --output-on-failure
+      working-directory: workspace

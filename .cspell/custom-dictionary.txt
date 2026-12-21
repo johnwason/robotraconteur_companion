@@ -274,3 +274,4 @@ NSPACES
 DHTML
 Ssymbols
 unindexed
+gmock
